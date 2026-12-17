@@ -1,16 +1,20 @@
-import { ZodError } from 'zod';
-import { hashPassword, comparePassword } from '../utils/password';
-import { generateToken, getAuthUser } from '../utils/auth';
-import { loginSchema, registerSchema, updateUserSchema } from '../utils/validation';
-import { transformUser } from '../utils/transform';
-import { requireAuth } from '../middleware/auth';
-import { prisma } from '../lib/prisma';
-import { formatZodError, formatError } from '../utils/error-handler';
-import { createRouter } from '../utils/crate-route';
-const auth = createRouter()
+import { ZodError } from "zod";
+import { hashPassword, comparePassword } from "../utils/password";
+import { generateToken } from "../utils/auth";
+import {
+  loginSchema,
+  registerSchema,
+  updateUserSchema,
+} from "../utils/validation";
+import { transformUser } from "../utils/transform";
+import { requireAuth } from "../middleware/auth";
+import { prisma } from "../lib/prisma";
+import { formatZodError, formatError } from "../utils/error-handler";
+import { createRouter } from "../utils/crate-route";
+const auth = createRouter();
 
 // POST /api/users/login
-auth.post('/users/login', async (c) => {
+auth.post("/users/login", async (c) => {
   try {
     const body = await c.req.json();
     const { user } = loginSchema.parse(body);
@@ -20,10 +24,7 @@ auth.post('/users/login', async (c) => {
     });
 
     if (!dbUser || !(await comparePassword(user.password, dbUser.password))) {
-      return c.json(
-        formatError('email or password is invalid'),
-        401
-      );
+      return c.json(formatError("email or password is invalid"), 401);
     }
 
     const token = await generateToken({
@@ -34,18 +35,17 @@ auth.post('/users/login', async (c) => {
 
     const userResponse = transformUser(dbUser);
 
-
-    return c.json({ user: { ...userResponse, token }});
+    return c.json({ user: { ...userResponse, token } });
   } catch (error: any) {
     if (error instanceof ZodError) {
       return c.json(formatZodError(error), 422);
     }
-    return c.json(formatError(error.message || 'An error occurred'), 500);
+    return c.json(formatError(error.message || "An error occurred"), 500);
   }
 });
 
 // POST /api/users
-auth.post('/users', async (c) => {
+auth.post("/users", async (c) => {
   try {
     const body = await c.req.json();
 
@@ -58,10 +58,7 @@ auth.post('/users', async (c) => {
     });
 
     if (existingUser) {
-      return c.json(
-        { errors: { body: ['User already exists'] } },
-        422
-      );
+      return c.json({ errors: { body: ["User already exists"] } }, 422);
     }
 
     const hashedPassword = await hashPassword(user.password);
@@ -87,20 +84,20 @@ auth.post('/users', async (c) => {
     if (error instanceof ZodError) {
       return c.json(formatZodError(error), 422);
     }
-    return c.json(formatError(error.message || 'An error occurred'), 500);
+    return c.json(formatError(error.message || "An error occurred"), 500);
   }
 });
 
 // GET /api/user
-auth.get('/user', requireAuth, async (c) => {
+auth.get("/user", requireAuth, async (c) => {
   try {
-    const currentUser = c.get('user');
+    const currentUser = c.get("user");
     const dbUser = await prisma.user.findUnique({
       where: { id: currentUser.id },
     });
 
     if (!dbUser) {
-      return c.json({ errors: { body: ['User not found'] } }, 404);
+      return c.json({ errors: { body: ["User not found"] } }, 404);
     }
 
     const token = await generateToken({
@@ -114,23 +111,25 @@ auth.get('/user', requireAuth, async (c) => {
 
     return c.json({ user: userResponse });
   } catch (error: any) {
-    return c.json(formatError(error.message || 'An error occurred'), 500);
+    return c.json(formatError(error.message || "An error occurred"), 500);
   }
 });
 
 // PUT /api/user
-auth.put('/user', requireAuth, async (c) => {
+auth.put("/user", requireAuth, async (c) => {
   try {
     const body = await c.req.json();
 
     const { user: updateData } = updateUserSchema.parse(body);
-    const currentUser = c.get('user');
+    const currentUser = c.get("user");
 
     const updatePayload: any = {};
     if (updateData.email) updatePayload.email = updateData.email;
     if (updateData.username) updatePayload.username = updateData.username;
-    if (updateData.bio !== undefined) updatePayload.bio = updateData.bio || null;
-    if (updateData.image !== undefined) updatePayload.image = updateData.image || null;
+    if (updateData.bio !== undefined)
+      updatePayload.bio = updateData.bio || null;
+    if (updateData.image !== undefined)
+      updatePayload.image = updateData.image || null;
     if (updateData.password) {
       updatePayload.password = await hashPassword(updateData.password);
     }
@@ -153,8 +152,8 @@ auth.put('/user', requireAuth, async (c) => {
 
       if (existingUser) {
         return c.json(
-          { errors: { body: ['Email or username already taken'] } },
-          422
+          { errors: { body: ["Email or username already taken"] } },
+          422,
         );
       }
     }
@@ -170,14 +169,13 @@ auth.put('/user', requireAuth, async (c) => {
       username: dbUser.username,
     });
 
-    return c.json({ user: {...transformUser(dbUser), token} });
+    return c.json({ user: { ...transformUser(dbUser), token } });
   } catch (error: any) {
     if (error instanceof ZodError) {
       return c.json(formatZodError(error), 422);
     }
-    return c.json(formatError(error.message || 'An error occurred'), 500);
+    return c.json(formatError(error.message || "An error occurred"), 500);
   }
 });
 
 export default auth;
-
