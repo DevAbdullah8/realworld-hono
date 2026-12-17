@@ -1,8 +1,7 @@
-
-import { Hono } from 'hono';
-import { Variables } from '../context'
+import { Hono } from "hono";
+import type { Variables } from "../context";
 
 export const createRouter = () => {
-    const router = new Hono< { Variables: Variables}>();
-    return router
-}
+	const router = new Hono<{ Variables: Variables }>();
+	return router;
+};
